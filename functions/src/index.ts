@@ -68,6 +68,19 @@ export const handlers = {
   },
 };
 
+// Redacts the token in place from a breadcrumb's URL attributes. v11 records a
+// fetch URL's query separately as `url.query`, so both keys need scrubbing.
+// Mutates rather than copying, because the SDK reads the same object after.
+const redactBreadcrumbUrls = (breadcrumb: Sentry.Breadcrumb): void => {
+  const data = breadcrumb.data;
+  if (!data) return;
+  for (const key of ["url", "url.query"]) {
+    if (typeof data[key] === "string") {
+      data[key] = redactToken(data[key]);
+    }
+  }
+};
+
 export default Sentry.withSentry(
     (env: Env) => ({
       dsn: env.SENTRY_DSN,
@@ -92,14 +105,7 @@ export default Sentry.withSentry(
       // The Beeminder token rides in outgoing fetch URLs; keep it out of the
       // breadcrumb trail and the captured event.
       beforeBreadcrumb(breadcrumb) {
-        if (typeof breadcrumb.data?.url === "string") {
-          breadcrumb.data.url = redactToken(breadcrumb.data.url);
-        }
-        // v11 moves a fetch URL's query into its own attribute.
-        if (typeof breadcrumb.data?.["url.query"] === "string") {
-          breadcrumb.data["url.query"] =
-            redactToken(breadcrumb.data["url.query"]);
-        }
+        redactBreadcrumbUrls(breadcrumb);
         return breadcrumb;
       },
       beforeSend(event) {
@@ -110,14 +116,7 @@ export default Sentry.withSentry(
         if (event.request?.data) {
           event.request.data = "[REDACTED]";
         }
-        event.breadcrumbs?.forEach((b) => {
-          if (typeof b.data?.url === "string") {
-            b.data.url = redactToken(b.data.url);
-          }
-          if (typeof b.data?.["url.query"] === "string") {
-            b.data["url.query"] = redactToken(b.data["url.query"]);
-          }
-        });
+        event.breadcrumbs?.forEach(redactBreadcrumbUrls);
         return event;
       },
     }),

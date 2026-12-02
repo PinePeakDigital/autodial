@@ -220,13 +220,20 @@ function loadSentryOptions(): SentryHooks {
 describe("Sentry options", () => {
   const token = "SECRET123";
 
-  it("keeps the v10 data-collection baseline", () => {
+  // v11's default collects everything, so a dropped key silently reverts to
+  // full collection. Pin every key of Sentry's "keep the v10 defaults" block.
+  it("pins the full v10 data-collection baseline", () => {
+    const deny = ["forwarded", "-ip", "remote-", "via", "-user"];
     const {dataCollection} = loadSentryOptions();
-    expect(dataCollection).toMatchObject({
+    expect(dataCollection).toEqual({
       userInfo: false,
       cookies: false,
+      httpHeaders: {request: {deny}, response: {deny}},
       httpBodies: [],
+      urlQueryParams: {deny},
+      genAI: {inputs: false, outputs: false},
       databaseQueryData: false,
+      graphQL: {document: false, variables: false},
     });
   });
 
