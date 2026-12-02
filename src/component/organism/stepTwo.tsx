@@ -2,7 +2,6 @@ import type {JSX} from "react";
 import Tags from "./tags";
 import { LinearProgress } from "@mui/material";
 import GoalsTable from "./goalsTable";
-import React from "react";
 import useGoals from "../../lib/useGoals";
 import useParams from "../../lib/useParams";
 import { useIsFetching } from "@tanstack/react-query";

@@ -33,11 +33,11 @@
     "@sentry/cloudflare": "^8.47.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261117.1",
+    "@cloudflare/workers-types": "^5.20261125.1",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
     "@types/jest": "^30.0.0",
-    "@typescript-eslint/eslint-plugin": "^8.73.0",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.70.1",
     "eslint": "^10.15.0",
     "eslint-config-google": "^0.14.0",
@@ -47,7 +47,7 @@
     "jest": "^30.5.2",
     "ts-jest": "^29.4.12",
     "typescript": "^5.9.3",
-    "wrangler": "^4.164.0"
+    "wrangler": "^4.168.0"
   },
   "private": true,
   "overrides": {
