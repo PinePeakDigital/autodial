@@ -18,7 +18,17 @@ describe("index", () => {
       "cookies:\\s*false",
       "httpBodies:\\s*\\[\\]",
     ];
-    const pattern = new RegExp(`dataCollection:\\s*\\{${flags.join("[^}]*")}`);
+    const body = flags.join("[^}]*");
+    const pattern = new RegExp(`dataCollection:\\s*\\{\\s*${body}`);
     expect(src).toMatch(pattern);
+  });
+
+  it("scrubs breadcrumb and query-string URLs like the Workers do", () => {
+    const src = readFileSync("src/index.tsx", "utf8");
+    expect(src).toMatch(/urlQueryParams:\s*\{deny:/);
+    const hook = /beforeBreadcrumb\([^)]*\)\s*\{\s*redactBreadcrumbUrls\(/;
+    expect(src).toMatch(hook);
+    expect(src).toContain("url.query");
+    expect(src).toContain("query_string = redactToken(");
   });
 });
