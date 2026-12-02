@@ -95,6 +95,11 @@ export default Sentry.withSentry(
         if (typeof breadcrumb.data?.url === "string") {
           breadcrumb.data.url = redactToken(breadcrumb.data.url);
         }
+        // v11 moves a fetch URL's query into its own attribute.
+        if (typeof breadcrumb.data?.["url.query"] === "string") {
+          breadcrumb.data["url.query"] =
+            redactToken(breadcrumb.data["url.query"]);
+        }
         return breadcrumb;
       },
       beforeSend(event) {
@@ -108,6 +113,9 @@ export default Sentry.withSentry(
         event.breadcrumbs?.forEach((b) => {
           if (typeof b.data?.url === "string") {
             b.data.url = redactToken(b.data.url);
+          }
+          if (typeof b.data?.["url.query"] === "string") {
+            b.data["url.query"] = redactToken(b.data["url.query"]);
           }
         });
         return event;
