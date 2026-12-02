@@ -51,6 +51,18 @@
   },
   "private": true,
   "overrides": {
-    "sharp": "^0.35.4"
+    "sharp": "^0.35.4",
+    "cross-spawn": "^7.1.0",
+    "minimatch@9": "^11.0.8",
+    "minimatch@10": "^11.0.8",
+    "@jest/reporters": {
+      "glob": "^14.0.6"
+    },
+    "jest-config": {
+      "glob": "^14.0.6"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.6"
+    }
   }
 }
