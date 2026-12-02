@@ -9,7 +9,6 @@ import {
   TableRow,
 } from "@mui/material";
 import GoalRow from "../molecule/goalRow";
-import React from "react";
 import { GoalVerbose } from "../../lib";
 
 type Props = { goals: GoalVerbose[]; username: string };
