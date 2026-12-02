@@ -1,4 +1,3 @@
-import React from "react";
 import type { Mock } from "vitest";
 import { waitFor, screen, fireEvent } from "@testing-library/react";
 import App from "./App";

@@ -9,7 +9,7 @@ import {
   GoalVerbose,
   UNIT_SECONDS,
 } from "../../lib";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import moment from "moment";
 import DoubleArrowIcon from "@mui/icons-material/DoubleArrow";
 import { green } from "@mui/material/colors";
