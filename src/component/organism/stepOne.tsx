@@ -1,6 +1,6 @@
 import type {JSX} from "react";
 import {Alert, Button} from "@mui/material";
-import React, {useEffect} from "react";
+import { useEffect } from "react";
 import useUpdate from "../../lib/useUpdate";
 import useRemove from "../../lib/useRemove";
 import useGoals from "../../lib/useGoals";
