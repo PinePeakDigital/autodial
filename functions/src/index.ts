@@ -68,18 +68,44 @@ export const handlers = {
   },
 };
 
+// Redacts the token in place from a breadcrumb's URL attributes. v11 records a
+// fetch URL's query separately as `url.query`, so both keys need scrubbing.
+// Mutates rather than copying, because the SDK reads the same object after.
+const redactBreadcrumbUrls = (breadcrumb: Sentry.Breadcrumb): void => {
+  const data = breadcrumb.data;
+  if (!data) return;
+  for (const key of ["url", "url.query"]) {
+    if (typeof data[key] === "string") {
+      data[key] = redactToken(data[key]);
+    }
+  }
+};
+
 export default Sentry.withSentry(
     (env: Env) => ({
       dsn: env.SENTRY_DSN,
       // Errors only; no performance tracing.
       tracesSampleRate: 0,
-      sendDefaultPii: false,
+      // v11 replaced `sendDefaultPii` with `dataCollection`, whose default
+      // collects everything. This is Sentry's documented "keep the v10
+      // defaults" baseline, i.e. what `sendDefaultPii: false` meant.
+      dataCollection: {
+        userInfo: false,
+        cookies: false,
+        httpHeaders: {
+          request: {deny: ["forwarded", "-ip", "remote-", "via", "-user"]},
+          response: {deny: ["forwarded", "-ip", "remote-", "via", "-user"]},
+        },
+        httpBodies: [],
+        urlQueryParams: {deny: ["forwarded", "-ip", "remote-", "via", "-user"]},
+        genAI: {inputs: false, outputs: false},
+        databaseQueryData: false,
+        graphQL: {document: false, variables: false},
+      },
       // The Beeminder token rides in outgoing fetch URLs; keep it out of the
       // breadcrumb trail and the captured event.
       beforeBreadcrumb(breadcrumb) {
-        if (typeof breadcrumb.data?.url === "string") {
-          breadcrumb.data.url = redactToken(breadcrumb.data.url);
-        }
+        redactBreadcrumbUrls(breadcrumb);
         return breadcrumb;
       },
       beforeSend(event) {
@@ -90,11 +116,7 @@ export default Sentry.withSentry(
         if (event.request?.data) {
           event.request.data = "[REDACTED]";
         }
-        event.breadcrumbs?.forEach((b) => {
-          if (typeof b.data?.url === "string") {
-            b.data.url = redactToken(b.data.url);
-          }
-        });
+        event.breadcrumbs?.forEach(redactBreadcrumbUrls);
         return event;
       },
     }),

@@ -30,7 +30,7 @@
     "node": ">=22.0.0"
   },
   "dependencies": {
-    "@sentry/cloudflare": "^8.47.0"
+    "@sentry/cloudflare": "^11.17.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261125.1",

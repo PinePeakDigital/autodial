@@ -187,3 +187,91 @@ describe("worker scheduled", () => {
     expect(doCron).not.toHaveBeenCalled();
   });
 });
+
+// The Sentry options are built inside withSentry's callback, so load a fresh
+// copy of the module and pull that callback back out of the mocked call.
+type SentryHooks = {
+  dataCollection: Record<string, unknown>;
+  beforeBreadcrumb: (b: {data?: Record<string, unknown>}) => {
+    data?: Record<string, unknown>;
+  };
+  beforeSend: (e: {
+    request?: {url?: string; data?: unknown};
+    breadcrumbs?: {data?: Record<string, unknown>}[];
+  }) => {
+    request?: {url?: string; data?: unknown};
+    breadcrumbs?: {data?: Record<string, unknown>}[];
+  };
+};
+
+function loadSentryOptions(): SentryHooks {
+  let options: SentryHooks | undefined;
+  jest.isolateModules(() => {
+    const sentry = jest.requireMock("@sentry/cloudflare") as {
+      withSentry: jest.Mock;
+    };
+    sentry.withSentry.mockClear();
+    jest.requireActual("./index");
+    options = sentry.withSentry.mock.calls[0][0]({});
+  });
+  return options as SentryHooks;
+}
+
+describe("Sentry options", () => {
+  const token = "SECRET123";
+
+  // v11's default collects everything, so a dropped key silently reverts to
+  // full collection. Pin every key of Sentry's "keep the v10 defaults" block.
+  it("pins the full v10 data-collection baseline", () => {
+    const deny = ["forwarded", "-ip", "remote-", "via", "-user"];
+    const {dataCollection} = loadSentryOptions();
+    expect(dataCollection).toEqual({
+      userInfo: false,
+      cookies: false,
+      httpHeaders: {request: {deny}, response: {deny}},
+      httpBodies: [],
+      urlQueryParams: {deny},
+      genAI: {inputs: false, outputs: false},
+      databaseQueryData: false,
+      graphQL: {document: false, variables: false},
+    });
+  });
+
+  it("redacts the token from a breadcrumb's url and url.query", () => {
+    const {beforeBreadcrumb} = loadSentryOptions();
+    const out = beforeBreadcrumb({
+      data: {
+        "url": `https://www.beeminder.com/api/v1/users/me.json?access_token=${token}&x=1`,
+        "url.query": `access_token=${token}&x=1`,
+      },
+    });
+    expect(JSON.stringify(out)).not.toContain(token);
+    expect(out.data?.["url.query"]).toBe("access_token=REDACTED&x=1");
+  });
+
+  it("redacts the token from an event's breadcrumbs, url and body", () => {
+    const {beforeSend} = loadSentryOptions();
+    const out = beforeSend({
+      request: {
+        url: `https://w.dev/update?access_token=${token}`,
+        data: {token},
+      },
+      breadcrumbs: [{
+        data: {
+          "url": `https://b.com/x?access_token=${token}`,
+          "url.query": `access_token=${token}`,
+        },
+      }],
+    });
+    expect(JSON.stringify(out)).not.toContain(token);
+    expect(out.breadcrumbs?.[0].data?.["url.query"])
+        .toBe("access_token=REDACTED");
+  });
+
+  it("leaves breadcrumbs without url data untouched", () => {
+    const {beforeBreadcrumb} = loadSentryOptions();
+    expect(beforeBreadcrumb({data: {status_code: 200}}))
+        .toEqual({data: {status_code: 200}});
+    expect(beforeBreadcrumb({})).toEqual({});
+  });
+});
