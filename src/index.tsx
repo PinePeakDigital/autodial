@@ -10,6 +10,19 @@ import {takeCredentialsFromUrl} from "./lib/browser";
 // Before Sentry starts, so the token never reaches an event.
 takeCredentialsFromUrl();
 
+// Redacts the token in place from a breadcrumb's URL attributes. Sentry 11
+// records a fetch URL's query separately as `url.query`, so scrub both keys.
+// Mutates rather than copying, because the SDK reads the same object after.
+const redactBreadcrumbUrls = (breadcrumb: Sentry.Breadcrumb): void => {
+  const data = breadcrumb.data;
+  if (!data) return;
+  for (const key of ["url", "url.query"]) {
+    if (typeof data[key] === "string") {
+      data[key] = redactToken(data[key]);
+    }
+  }
+};
+
 // No-op unless a DSN is configured (VITE_SENTRY_DSN build var).
 if (import.meta.env.VITE_SENTRY_DSN) {
   Sentry.init({
@@ -17,7 +30,16 @@ if (import.meta.env.VITE_SENTRY_DSN) {
     tracesSampleRate: 0,
     // Sentry 11 replaced sendDefaultPii with dataCollection, whose unset
     // defaults collect more. These keep the v10 sendDefaultPii:false behavior.
-    dataCollection: {userInfo: false, cookies: false, httpBodies: []},
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpBodies: [],
+      urlQueryParams: {deny: ["forwarded", "-ip", "remote-", "via", "-user"]},
+    },
+    beforeBreadcrumb(breadcrumb) {
+      redactBreadcrumbUrls(breadcrumb);
+      return breadcrumb;
+    },
     // After the Beeminder OAuth redirect the token sits in the URL bar, which
     // Sentry copies onto every event; scrub it before anything is sent.
     beforeSend(event) {
@@ -27,17 +49,17 @@ if (import.meta.env.VITE_SENTRY_DSN) {
       if (event.request?.data) {
         event.request.data = "[REDACTED]";
       }
+      if (typeof event.request?.query_string === "string") {
+        event.request.query_string = redactToken(event.request.query_string);
+      }
       // Navigation breadcrumbs keep URLs in from/to (not url); b.data is `any`,
       // so guard the type before scrubbing to avoid throwing in beforeSend.
       event.breadcrumbs?.forEach((b) => {
-        if (typeof b.data?.url === "string") {
-          b.data.url = redactToken(b.data.url);
-        }
-        if (typeof b.data?.from === "string") {
-          b.data.from = redactToken(b.data.from);
-        }
-        if (typeof b.data?.to === "string") {
-          b.data.to = redactToken(b.data.to);
+        redactBreadcrumbUrls(b);
+        for (const key of ["from", "to"]) {
+          if (typeof b.data?.[key] === "string") {
+            b.data[key] = redactToken(b.data[key]);
+          }
         }
       });
       return event;
