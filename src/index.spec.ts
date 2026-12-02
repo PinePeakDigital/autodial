@@ -26,7 +26,8 @@ describe("index", () => {
   it("scrubs breadcrumb and query-string URLs like the Workers do", () => {
     const src = readFileSync("src/index.tsx", "utf8");
     expect(src).toMatch(/urlQueryParams:\s*\{deny:/);
-    expect(src).toMatch(/beforeBreadcrumb\(/);
+    const hook = /beforeBreadcrumb\([^)]*\)\s*\{\s*redactBreadcrumbUrls\(/;
+    expect(src).toMatch(hook);
     expect(src).toContain("url.query");
     expect(src).toContain("query_string = redactToken(");
   });

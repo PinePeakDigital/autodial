@@ -11,12 +11,13 @@ import {takeCredentialsFromUrl} from "./lib/browser";
 takeCredentialsFromUrl();
 
 // Redacts the token in place from a breadcrumb's URL attributes. Sentry 11
-// records a fetch URL's query separately as `url.query`, so scrub both keys.
+// records a fetch URL's query separately as `url.query`, and navigation
+// breadcrumbs keep URLs in from/to, so scrub all four keys.
 // Mutates rather than copying, because the SDK reads the same object after.
 const redactBreadcrumbUrls = (breadcrumb: Sentry.Breadcrumb): void => {
   const data = breadcrumb.data;
   if (!data) return;
-  for (const key of ["url", "url.query"]) {
+  for (const key of ["url", "url.query", "from", "to"]) {
     if (typeof data[key] === "string") {
       data[key] = redactToken(data[key]);
     }
@@ -34,6 +35,8 @@ if (import.meta.env.VITE_SENTRY_DSN) {
       userInfo: false,
       cookies: false,
       httpBodies: [],
+      // Same deny list as the Workers; the token itself is caught by
+      // redactToken below, this only drops the IP/forwarding-style params.
       urlQueryParams: {deny: ["forwarded", "-ip", "remote-", "via", "-user"]},
     },
     beforeBreadcrumb(breadcrumb) {
@@ -52,16 +55,9 @@ if (import.meta.env.VITE_SENTRY_DSN) {
       if (typeof event.request?.query_string === "string") {
         event.request.query_string = redactToken(event.request.query_string);
       }
-      // Navigation breadcrumbs keep URLs in from/to (not url); b.data is `any`,
-      // so guard the type before scrubbing to avoid throwing in beforeSend.
-      event.breadcrumbs?.forEach((b) => {
-        redactBreadcrumbUrls(b);
-        for (const key of ["from", "to"]) {
-          if (typeof b.data?.[key] === "string") {
-            b.data[key] = redactToken(b.data[key]);
-          }
-        }
-      });
+      // b.data is `any`; the helper guards each value's type so a malformed
+      // breadcrumb cannot throw inside beforeSend.
+      event.breadcrumbs?.forEach(redactBreadcrumbUrls);
       return event;
     },
   });
