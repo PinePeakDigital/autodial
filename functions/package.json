@@ -30,24 +30,24 @@
     "node": ">=22.0.0"
   },
   "dependencies": {
-    "@sentry/cloudflare": "^11.17.0"
+    "@sentry/cloudflare": "^11.22.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261125.1",
+    "@cloudflare/workers-types": "^5.20261201.1",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
     "@types/jest": "^30.0.0",
     "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.70.1",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "eslint-config-google": "^0.14.0",
     "eslint-import-resolver-typescript": "^4.4.5",
     "eslint-plugin-import-x": "^4.18.1",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.12",
     "typescript": "^5.9.3",
-    "wrangler": "^4.168.0"
+    "wrangler": "^4.170.0"
   },
   "private": true,
   "overrides": {
